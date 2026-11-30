@@ -23,7 +23,7 @@ cd backend
 python -m venv .venv
 .venv\Scripts\activate          # Windows
 # source .venv/bin/activate     # macOS / Linux
-pip install -r requirements.txt
+pip install -r requirements-dev.txt     # app + test tools
 copy .env.example .env          # Windows  (cp on macOS / Linux)
 uvicorn app.main:app --reload
 ```

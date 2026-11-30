@@ -165,7 +165,6 @@ export const ChartIcon = (p) => (
     <path d="m7 14 4-4 3 3 5-6" />
   </Icon>
 );
-
 export const ArrowLeftIcon = (p) => (
   <Icon {...p}>
     <path d="M19 12H5" />

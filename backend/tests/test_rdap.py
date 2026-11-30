@@ -86,3 +86,15 @@ async def test_results_and_server_list_are_cached():
     await checker.check(domain)
     assert calls.count(BOOTSTRAP_URL) == 1
     assert len([c for c in calls if c.endswith("/domain/cached-name.app")]) == 1
+
+
+async def test_record_without_object_class_still_counts_as_registered():
+    # Brought over from the #9 backend: some registries omit objectClassName.
+    checker, _ = make_checker(lambda r: httpx.Response(200, json={"ldhName": "taken.com"}))
+    assert await checker.check(parse_domain("taken.com")) == "registered"
+
+
+async def test_registry_server_error_raises():
+    checker, _ = make_checker(lambda r: httpx.Response(503))
+    with pytest.raises(ProviderError):
+        await checker.check(parse_domain("flaky.com"))

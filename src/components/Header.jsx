@@ -6,6 +6,7 @@ import { MenuIcon, CloseIcon } from './Icons';
 import './Header.css';
 
 const LINKS = [
+  { href: '#search', label: 'Search domains' },
   { href: '#extensions', label: 'Extensions' },
   { href: '#how-we-work', label: 'How we work' },
   { href: '#registrars', label: 'Registrars' },

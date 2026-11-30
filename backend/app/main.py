@@ -1,8 +1,10 @@
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.config import get_settings
 from app.db import create_tables
@@ -38,6 +40,14 @@ app.add_middleware(
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],
 )
+
+
+# The frontend shows `detail` to the user when it's a string, so malformed
+# requests get one plain sentence instead of FastAPI's field-by-field list.
+@app.exception_handler(RequestValidationError)
+async def bad_request(_: Request, __: RequestValidationError):
+    return JSONResponse(status_code=422, content={"detail": "Send a JSON body like {\"domain\": \"mybusiness.com\"}."})
+
 
 app.include_router(health.router)
 app.include_router(domains.router)
