@@ -9,7 +9,8 @@ Status = Literal["available", "registered", "reserved", "unavailable", "unknown"
 
 
 class DomainRequest(BaseModel):
-    domain: str = Field(min_length=1, max_length=300, examples=["mybusiness.com"])
+    # No min_length: an empty value reaches parse_domain, which explains the problem in plain words.
+    domain: str = Field(max_length=300, examples=["mybusiness.com"])
 
 
 class OfferOut(BaseModel):

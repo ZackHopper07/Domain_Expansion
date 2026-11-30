@@ -112,6 +112,8 @@ class RdapAvailability(AvailabilityChecker):
             record = res.json()
         except ValueError as err:
             raise ProviderError("The registry sent a response we couldn’t read.") from err
-        if record.get("objectClassName") != "domain":
+        # The RDAP standard says domain records carry objectClassName "domain", but some
+        # registries leave it out; a record with the domain's name still means it's taken.
+        if not isinstance(record, dict) or (record.get("objectClassName") != "domain" and "ldhName" not in record):
             raise ProviderError("The registry sent a response we couldn’t read.")
         return "registered"

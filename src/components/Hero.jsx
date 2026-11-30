@@ -78,7 +78,6 @@ const Hero = forwardRef(function Hero({ value, onChange, onSubmit, onPickExtensi
           </ul>
         </div>
       </div>
-
       {/* The photo's grey backdrop matches .hero's gradient, so it blends into the page. */}
       <div className="hero-art">
         <img

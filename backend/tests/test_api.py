@@ -138,3 +138,46 @@ async def test_failing_registrars_are_reported_not_invented(client):
     assert errors["Broken Registrar"] == "Service unavailable."
     assert errors["Crashing Registrar"] == "Returned an error we couldn’t read."
     assert body["source"] == "demo"  # any sample prices in the mix means the result is labeled demo
+
+
+# --- Cases brought over from the #9 backend's tests ---------------------------
+
+
+async def test_search_adds_com_when_no_extension(client):
+    body = (await client.post("/api/domains/search", json={"domain": "coolbakery"})).json()
+    assert body["domain"] == "coolbakery.com"
+
+
+async def test_search_is_deterministic(client):
+    first = (await client.post("/api/domains/search", json={"domain": "coolbakery.com"})).json()
+    second = (await client.post("/api/domains/search", json={"domain": "coolbakery.com"})).json()
+    assert first["status"] == second["status"]
+    assert [o["renewal_price"] for o in first["offers"]] == [o["renewal_price"] for o in second["offers"]]
+
+
+@pytest.mark.parametrize("bad", ["", "my business.com", "-bad.com", "a..com", "name.c0m"])
+async def test_invalid_input_gets_a_plain_sentence(client, bad):
+    res = await client.post("/api/domains/search", json={"domain": bad})
+    assert res.status_code == 422
+    assert isinstance(res.json()["detail"], str)
+
+
+@pytest.mark.parametrize("body", [{}, {"domain": 123}, {"name": "x.com"}])
+async def test_malformed_body_gets_a_plain_sentence(client, body):
+    res = await client.post("/api/domains/search", json=body)
+    assert res.status_code == 422
+    assert res.json()["detail"] == 'Send a JSON body like {"domain": "mybusiness.com"}.'
+
+
+async def test_recommendations_have_no_duplicates(client):
+    body = (await client.post("/api/recommendations", json={"domain": "google.com"})).json()
+    domains = [s["domain"] for s in body["suggestions"]]
+    assert len(domains) == len(set(domains))
+
+
+async def test_cors_allows_vite_dev_server(client):
+    res = await client.options(
+        "/api/domains/search",
+        headers={"Origin": "http://localhost:5173", "Access-Control-Request-Method": "POST"},
+    )
+    assert res.headers["access-control-allow-origin"] == "http://localhost:5173"
