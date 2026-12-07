@@ -4,7 +4,11 @@ Python + FastAPI + PostgreSQL. It checks domain availability, compares registrar
 
 **Availability is real.** It's checked live with the official domain registries using RDAP (`AVAILABILITY=rdap`). Extensions whose registry doesn't offer RDAP yet (for example .io, .co, .me) come back as `unknown` with a `status_note` explaining why, never as a guess.
 
-**Prices are still sample data.** Every registrar is a demo adapter until real registrar APIs are connected (`PROVIDERS=demo`).
+**Prices are real, from Porkbun** (`PROVIDERS=porkbun`). Porkbun publishes its standard price for every extension it sells (about 640) at a public endpoint that needs no account. The backend downloads the whole list in the background at startup and every 6 hours, and searches read the copy in memory. For the first few seconds after startup, Porkbun shows as "still loading".
+
+What these prices are: Porkbun's standard prices in US dollars, before tax and before optional coupon codes. Premium names (short or popular ones the registry prices higher) can cost more; checking that per name needs Porkbun's authenticated API.
+
+More registrars can be added as one adapter each (see below). `PROVIDERS=demo` switches back to made-up sample registrars for offline work; tests use it.
 
 ## Run it with Docker (recommended)
 
@@ -72,6 +76,7 @@ app/
   providers/           one adapter per data source
     base.py            the interface every registrar implements
     rdap.py            real availability from the domain registries
+    porkbun.py         real prices from Porkbun's public price list
     demo.py            sample prices (until real registrars are connected)
     registry.py        picks adapters from the PROVIDERS setting
   services/            search, saving, suggestions, price history

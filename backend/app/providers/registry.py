@@ -5,8 +5,16 @@ from functools import lru_cache
 
 from app.config import get_settings
 from app.providers.base import AvailabilityChecker, RegistrarAdapter
+import asyncio
+import logging
+
 from app.providers.demo import DemoAvailability, demo_registrars
+from app.providers.dynadot import DynadotAdapter
+from app.providers.namesilo import NameSiloAdapter
+from app.providers.porkbun import PorkbunAdapter
 from app.providers.rdap import RdapAvailability
+
+log = logging.getLogger(__name__)
 
 
 @dataclass
@@ -22,10 +30,15 @@ class Providers:
     def availability_source(self) -> str:
         return self.availability.name
 
+    async def warm_up(self) -> None:
+        """Load registrars' price lists in the background, so the first search isn't the slow one."""
+        await asyncio.gather(*(r.warm_up() for r in self.registrars if hasattr(r, "warm_up")))
+
     async def aclose(self) -> None:
-        close = getattr(self.availability, "aclose", None)
-        if close:
-            await close()
+        for source in (self.availability, *self.registrars):
+            close = getattr(source, "aclose", None)
+            if close:
+                await close()
 
 
 @lru_cache
@@ -43,9 +56,19 @@ def get_providers() -> Providers:
     for name in settings.provider_list:
         if name == "demo":
             registrars.extend(demo_registrars())
-        # Real registrars go here, e.g.
-        # elif name == "porkbun":
-        #     registrars.append(PorkbunAdapter(...))
+        elif name == "porkbun":
+            registrars.append(PorkbunAdapter())
+        elif name == "namesilo":
+            if settings.namesilo_api_key:
+                registrars.append(NameSiloAdapter(settings.namesilo_api_key.strip()))
+            else:
+                log.warning("Skipping NameSilo: NAMESILO_API_KEY isn't set in backend/.env")
+        elif name == "dynadot":
+            if settings.dynadot_api_key:
+                registrars.append(DynadotAdapter(settings.dynadot_api_key.strip()))
+            else:
+                log.warning("Skipping Dynadot: DYNADOT_API_KEY isn't set in backend/.env")
+        # More registrars go here, one adapter each.
         else:
             raise ValueError(f"Unknown provider '{name}' in PROVIDERS setting.")
 
