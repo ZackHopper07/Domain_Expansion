@@ -11,7 +11,7 @@ npm run dev
 
 ## Demo data vs. the real backend
 
-By default the site uses sample data from `src/api/mock.js` and shows a "Demo mode" banner. The FastAPI backend lives in [`backend/`](backend/README.md); see its README to run it.
+By default the site uses sample data from `src/api/mock.js` and shows a "Demo mode" banner. The FastAPI backend and PostgreSQL live in [`backend/`](backend/README.md); see its README to run them. To put the whole site on a server, see [`deploy/README.md`](deploy/README.md).
 
 To switch to the backend, copy `.env.example` to `.env` and set:
 
