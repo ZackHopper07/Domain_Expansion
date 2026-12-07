@@ -33,7 +33,13 @@ echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > .env
 chmod 600 .env
 ```
 
-`.env` is git-ignored. Don't commit it.
+Add the registrar API keys to the same file (`.env` is git-ignored; don't commit it):
+
+```bash
+nano .env      # add NAMESILO_API_KEY=... and DYNADOT_API_KEY=...
+```
+
+Some registrars only accept API calls from IP addresses you've allowed in their API settings. If a registrar shows "Couldn't load … price list", check that the server's public IP is allowed.
 
 ## 4. Start it
 
@@ -74,6 +80,8 @@ The containers restart on their own after a reboot.
 | `POSTGRES_PASSWORD` | (required) | Database password |
 | `WEB_PORT` | `80` | Port the site listens on |
 | `AVAILABILITY` | `rdap` | `rdap` = real registry lookups, `demo` = sample data |
-| `PROVIDERS` | `demo` | Where prices come from (sample until real registrars are added) |
+| `PROVIDERS` | `porkbun,namesilo,dynadot` | Registrars to compare. `demo` = sample data |
+| `NAMESILO_API_KEY` | (empty) | NameSilo API key. Empty = NameSilo is skipped |
+| `DYNADOT_API_KEY` | (empty) | Dynadot API key. Empty = Dynadot is skipped |
 
 The VM needs outbound internet access for the RDAP availability checks.
