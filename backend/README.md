@@ -8,6 +8,8 @@ Python + FastAPI + PostgreSQL. It checks domain availability, compares registrar
 
 What these prices are: Porkbun's standard prices in US dollars, before tax and before optional coupon codes. Premium names (short or popular ones the registry prices higher) can cost more; checking that per name needs Porkbun's authenticated API.
 
+**Daily price collection.** Once a day (at `PRICE_SNAPSHOT_HOUR_UTC`, default 01:00 UTC) and shortly after startup if today's is missing, the backend saves every registrar's full price list (about 1,900 rows) to the `tld_price_snapshots` table. The price-history chart is built from these, so history grows for every extension, not only searched ones. Running twice on one day is harmless: a registrar that already has today's snapshot is skipped. `/api/health` shows the last day saved as `last_price_snapshot`.
+
 More registrars can be added as one adapter each (see below). `PROVIDERS=demo` switches back to made-up sample registrars for offline work; tests use it.
 
 ## Run it with Docker (recommended)

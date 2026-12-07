@@ -1,6 +1,6 @@
 """Request and response shapes. These match what src/api/client.js in the frontend expects."""
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -91,3 +91,4 @@ class HealthResponse(BaseModel):
     providers: list[str]
     demo_mode: bool  # prices are sample data
     availability_source: str  # "rdap" or "demo"
+    last_price_snapshot: date | None = None  # last day every registrar's prices were saved

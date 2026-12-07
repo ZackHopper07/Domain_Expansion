@@ -1,9 +1,9 @@
 """Database tables, following section 7 of the project spec."""
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from decimal import Decimal
 
-from sqlalchemy import JSON, DateTime, ForeignKey, Numeric, String, UniqueConstraint
+from sqlalchemy import JSON, Date, DateTime, ForeignKey, Index, Numeric, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -96,3 +96,28 @@ class Recommendation(Base):
     suggestions: Mapped[list] = mapped_column(JSON)  # [{"domain": ..., "reason": ..., "lowest_price": ...}]
     method: Mapped[str] = mapped_column(String(50))  # "rules" now, "llm" from Phase 6
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class TldPriceSnapshot(Base):
+    """Each registrar's price for every extension, saved once a day.
+
+    This is what the price-history chart is built from, so history grows for
+    every extension, not only the ones people happen to search for.
+    """
+
+    __tablename__ = "tld_price_snapshots"
+    __table_args__ = (
+        UniqueConstraint("registrar_id", "tld", "collected_on"),  # one row per registrar, extension and day
+        Index("ix_tld_price_snapshots_tld_day", "tld", "collected_on"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    registrar_id: Mapped[int] = mapped_column(ForeignKey("registrars.id"))
+    tld: Mapped[str] = mapped_column(String(63))
+    collected_on: Mapped[date] = mapped_column(Date)  # the UTC day this snapshot belongs to
+    registration_price: Mapped[Decimal | None] = mapped_column(Money)
+    renewal_price: Mapped[Decimal | None] = mapped_column(Money)
+    transfer_price: Mapped[Decimal | None] = mapped_column(Money)
+    currency: Mapped[str] = mapped_column(String(3))
+    source: Mapped[str] = mapped_column(String(50))
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))  # when the registrar's list was downloaded
