@@ -8,9 +8,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.config import get_settings
-from app.db import create_tables
+from app.db import SessionLocal, create_tables
 from app.providers.registry import get_providers
 from app.routers import domains, health, history, recommendations
+from app.services.snapshots import run_daily
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("pricemydomain")
@@ -28,7 +29,14 @@ async def lifespan(app: FastAPI):
     except Exception:
         # Keep serving searches; /api/health reports the database as unavailable.
         log.exception("Couldn't reach the database at startup")
+
+    settings = get_settings()
+    snapshots = None
+    if settings.price_snapshots:
+        snapshots = asyncio.create_task(run_daily(SessionLocal, providers, settings.price_snapshot_hour_utc))
     yield
+    if snapshots:
+        snapshots.cancel()
     warm_up.cancel()
     await providers.aclose()
 
