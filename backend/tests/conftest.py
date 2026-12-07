@@ -8,6 +8,7 @@ _db_file = Path(tempfile.mkdtemp()) / "test.db"
 os.environ["DATABASE_URL"] = f"sqlite+aiosqlite:///{_db_file.as_posix()}"
 os.environ["PROVIDERS"] = "demo"
 os.environ["AVAILABILITY"] = "demo"  # no real registry calls in API tests
+os.environ["PRICE_SNAPSHOTS"] = "false"  # tests run the collector directly
 
 import pytest_asyncio  # noqa: E402
 from httpx import ASGITransport, AsyncClient  # noqa: E402

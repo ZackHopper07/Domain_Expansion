@@ -92,7 +92,7 @@ export default function PriceHistory({ domain, tld }) {
       {state.status === 'success' && points.length < 2 && (
         <p className="note note-info">
           <AlertIcon size={18} />
-          <span>We don’t have enough saved prices for .{tld} yet. History builds up as people search.</span>
+          <span>We don’t have enough saved prices for .{tld} yet. We save every registrar’s prices once a day, so the chart fills in over the coming weeks.</span>
         </p>
       )}
 

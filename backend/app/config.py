@@ -31,6 +31,10 @@ class Settings(BaseSettings):
     # (used in tests and offline). A registrar whose key is missing is skipped.
     providers: str = "porkbun,namesilo,dynadot"
 
+    # Save every registrar's full price list once a day, for the price-history chart.
+    price_snapshots: bool = True
+    price_snapshot_hour_utc: int = 1  # hour of the day (UTC) the daily snapshot runs
+
     # Registrar API keys. Keep them in backend/.env only: never in the frontend or in git.
     namesilo_api_key: str = ""
     dynadot_api_key: str = ""
