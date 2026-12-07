@@ -27,7 +27,11 @@ export default function PriceTable({ result }) {
   }, [canRegister, years]);
 
   const rows = useMemo(() => sortOffers(result.offers, sort.metric, years, sort.dir), [result.offers, sort, years]);
-  const cheapest = useMemo(() => cheapestOffer(result.offers, sort.metric, years), [result.offers, sort.metric, years]);
+  // "Cheapest" only means something when at least two registrars have a price to compare.
+  const cheapest = useMemo(() => {
+    const priced = result.offers.filter((o) => metricValue(o, sort.metric, years) != null);
+    return priced.length > 1 ? cheapestOffer(priced, sort.metric, years) : null;
+  }, [result.offers, sort.metric, years]);
 
   const toggleSort = (metric) =>
     setSort((s) => (s.metric === metric ? { metric, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { metric, dir: 'asc' }));

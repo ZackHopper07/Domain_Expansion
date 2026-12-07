@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 
@@ -13,18 +14,23 @@ from app.routers import domains, health, history, recommendations
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("pricemydomain")
+# httpx logs each request's full URL, and some registrar APIs take the API key in the URL.
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("httpcore").setLevel(logging.WARNING)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    get_providers()  # fail fast on a bad PROVIDERS setting
+    providers = get_providers()  # fail fast on a bad PROVIDERS setting
+    warm_up = asyncio.create_task(providers.warm_up())  # don't hold up startup
     try:
         await create_tables()
     except Exception:
         # Keep serving searches; /api/health reports the database as unavailable.
         log.exception("Couldn't reach the database at startup")
     yield
-    await get_providers().aclose()
+    warm_up.cancel()
+    await providers.aclose()
 
 
 app = FastAPI(
