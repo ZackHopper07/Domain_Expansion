@@ -1,13 +1,16 @@
-"""DEMO DATA ONLY. Made-up registrars, prices and availability.
+"""DEMO DATA ONLY, used until real registrar APIs are connected (Phase 4).
 
-Same idea as src/api/mock.js: results are seeded from the domain name, so a
-given domain always gets the same answer. Nothing here reflects real pricing.
+Registrar names and prices are made up and don't reflect real registrars or
+real availability. Results are deterministic per domain, so the same search
+gives the same answer.
 """
 
+import asyncio
 import random
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
-from ..schemas import Offer, RegistrarError, Status
+from app.domain_utils import ParsedDomain
+from app.providers.base import AvailabilityChecker, Offer, ProviderError, RegistrarAdapter
 
 DEMO_REGISTRARS = [
     "Registrar Alpha",
@@ -17,7 +20,7 @@ DEMO_REGISTRARS = [
     "Registrar Epsilon",
 ]
 
-# Rough base prices per extension (USD): (first year, renewal, transfer)
+# Rough base prices per extension (USD): first year, renewal, transfer
 TLD_BASE = {
     "com": (11.99, 17.99, 11.99),
     "net": (13.99, 18.99, 13.99),
@@ -45,62 +48,55 @@ POPULAR_TLDS = {"com", "net", "org", "io", "co", "ai"}
 
 
 def _price(value: float) -> float:
-    """Round to a whole dollar minus a cent, like 12.99."""
-    return round(round(value) - 0.01, 2)
+    """Round to a typical .99 price."""
+    return round(max(0.99, round(value) - 0.01), 2)
 
 
-class DemoAvailability:
-    async def check(self, name: str, tld: str) -> Status:
-        if name in RESERVED:
+class DemoAvailability(AvailabilityChecker):
+    name = "demo"
+
+    async def check(self, domain: ParsedDomain) -> str:
+        await asyncio.sleep(0.05)
+        if domain.label in RESERVED:
             return "reserved"
-        if name in TAKEN and tld in POPULAR_TLDS:
+        if domain.label in TAKEN and domain.tld in POPULAR_TLDS:
             return "registered"
-        return "registered" if random.Random(f"status:{name}.{tld}").random() < 0.3 else "available"
+        return "registered" if random.Random(f"status:{domain.domain}").random() < 0.3 else "available"
 
 
-class DemoPrices:
-    async def offers(self, domain: str, tld: str, status: Status) -> tuple[list[Offer], list[RegistrarError]]:
-        reg, renew, transfer = TLD_BASE.get(tld, DEFAULT_BASE)
-        rand = random.Random(f"offers:{domain}")
-        now = datetime.now(UTC)
-        offers: list[Offer] = []
-        errors: list[RegistrarError] = []
+class DemoRegistrar(RegistrarAdapter):
+    source = "demo"
 
-        # One registrar sometimes "fails", so the UI's error path gets exercised.
-        failing = int(rand.random() * len(DEMO_REGISTRARS)) if rand.random() < 0.4 else -1
+    def __init__(self, name: str, index: int):
+        self.name = name
+        self.index = index
 
-        for i, registrar in enumerate(DEMO_REGISTRARS):
-            if i == failing:
-                errors.append(RegistrarError(registrar=registrar, message="Didn’t respond within 5 seconds."))
-                continue
-            promo = rand.random() < 0.3
-            factor = 0.35 + rand.random() * 0.2 if promo else 0.85 + rand.random() * 0.4
-            reg_price = max(0.99, _price(reg * factor))
-            renew_price = _price(renew * (0.9 + rand.random() * 0.35))
-            transfer_price = None if rand.random() < 0.15 else _price(transfer * (0.85 + rand.random() * 0.4))
-            offers.append(
-                Offer(
-                    registrar=registrar,
-                    registration_price=reg_price if status == "available" else None,
-                    renewal_price=renew_price,
-                    transfer_price=transfer_price,
-                    is_promotional=status == "available" and promo,
-                    updated_at=now - timedelta(minutes=5 + rand.random() * 600),
-                    source="demo",
-                )
-            )
-        return offers, errors
+    async def get_offer(self, domain: ParsedDomain, can_register: bool) -> Offer | None:
+        rng = random.Random(f"{self.name}:{domain.domain}")
+        await asyncio.sleep(rng.uniform(0.05, 0.3))
 
-    async def history(self, domain: str, current_lowest: float) -> list[tuple[datetime, float]]:
-        """12 monthly points ending at today's lowest price, oldest first."""
-        rand = random.Random(f"history:{domain}")
-        today = datetime.now(UTC)
-        points = []
-        price = current_lowest
-        year, month = today.year, today.month
-        for _ in range(12):
-            points.append((datetime(year, month, 1, tzinfo=UTC), round(price, 2)))
-            price *= 0.94 + rand.random() * 0.2
-            year, month = (year, month - 1) if month > 1 else (year - 1, 12)
-        points.reverse()
-        return points
+        # About 40% of searches have one registrar "fail", to exercise error handling.
+        fail = random.Random(f"fail:{domain.domain}")
+        if fail.random() < 0.4 and fail.randrange(len(DEMO_REGISTRARS)) == self.index:
+            raise ProviderError("Didn’t respond within 5 seconds.")
+
+        reg, renew, transfer = TLD_BASE.get(domain.tld, DEFAULT_BASE)
+        promo = rng.random() < 0.3
+        reg_factor = rng.uniform(0.35, 0.55) if promo else rng.uniform(0.85, 1.25)
+        renewal_price = _price(renew * rng.uniform(0.9, 1.25))
+        transfer_price = None if rng.random() < 0.15 else _price(transfer * rng.uniform(0.85, 1.25))
+
+        return Offer(
+            registrar=self.name,
+            registration_price=_price(reg * reg_factor) if can_register else None,
+            renewal_price=renewal_price,
+            transfer_price=transfer_price,
+            currency="USD",
+            is_promotional=can_register and promo,
+            updated_at=datetime.now(timezone.utc) - timedelta(minutes=rng.uniform(5, 600)),
+            source=self.source,
+        )
+
+
+def demo_registrars() -> list[RegistrarAdapter]:
+    return [DemoRegistrar(name, i) for i, name in enumerate(DEMO_REGISTRARS)]

@@ -1,75 +1,90 @@
 # PriceMyDomain backend
 
-FastAPI service behind the React frontend. Its responses match `src/api/mock.js` field for field, so the frontend works without changes.
+Python + FastAPI + PostgreSQL. It checks domain availability, compares registrar prices, suggests alternative names and saves everything for price history.
 
-## Run it
+**Availability is real.** It's checked live with the official domain registries using RDAP (`AVAILABILITY=rdap`). Extensions whose registry doesn't offer RDAP yet (for example .io, .co, .me) come back as `unknown` with a `status_note` explaining why, never as a guess.
+
+**Prices are still sample data.** Every registrar is a demo adapter until real registrar APIs are connected (`PROVIDERS=demo`).
+
+## Run it with Docker (recommended)
+
+Needs [Docker Desktop](https://www.docker.com/products/docker-desktop/). From the repo root:
+
+```bash
+docker compose up --build
+```
+
+This starts PostgreSQL and the API at http://localhost:8000. Interactive API docs are at http://localhost:8000/docs.
+
+## Run it without Docker
 
 ```bash
 cd backend
 python -m venv .venv
-.venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
-pip install -r requirements-dev.txt
-uvicorn app.main:app --reload    # http://localhost:8000, docs at /docs
+.venv\Scripts\activate          # Windows
+# source .venv/bin/activate     # macOS / Linux
+pip install -r requirements-dev.txt     # app + test tools
+copy .env.example .env          # Windows  (cp on macOS / Linux)
+uvicorn app.main:app --reload
 ```
 
-Then point the frontend at it. Create `.env.local` in the repo root (git ignores it) and restart `npm run dev` if it doesn't pick it up:
+To try it without PostgreSQL, set `DATABASE_URL=sqlite+aiosqlite:///./dev.db` in `backend/.env`.
+
+## Connect the frontend
+
+In a `.env` file at the repo root (next to `package.json`):
 
 ```
 VITE_USE_MOCK=false
 VITE_API_BASE_URL=http://localhost:8000
 ```
 
+Then restart `npm run dev`.
+
 ## Tests
 
 ```bash
+cd backend
 pytest
 ```
 
-The RDAP tests fake the network, so they run offline.
-
-## Settings
-
-Copy `.env.example` to `backend/.env`, or set real environment variables (these win).
-
-| Variable | Default | Meaning |
-|---|---|---|
-| `AVAILABILITY_SOURCE` | `demo` | `demo` = made-up availability, `rdap` = real lookups against registry RDAP servers |
-| `CORS_ORIGINS` | `http://localhost:5173` | Comma-separated browser origins allowed to call the API |
-| `RDAP_TIMEOUT` | `5` | Seconds to wait for one RDAP server before answering `unknown` |
-
-## What is real and what is still demo
-
-| Piece | Status |
-|---|---|
-| Domain validation | Real, same rules as `src/utils/domain.js` |
-| Availability | Real with `AVAILABILITY_SOURCE=rdap`. Extensions without a public RDAP server (for example `.io`) come back `unknown`, which the UI already handles |
-| Registrar prices | **Demo.** `app/providers/demo.py` makes them up, seeded per domain |
-| Price history | **Demo.** Needs a database and a daily price-collection job |
+Tests use a temporary SQLite file, so they don't need PostgreSQL or Docker.
 
 ## Endpoints
 
-| Call | Endpoint |
-|---|---|
-| Health check | `GET /api/health` |
-| Search a domain | `POST /api/domains/search` with `{ "domain": "mybusiness.com" }` |
-| Alternative names | `POST /api/recommendations` with `{ "domain": "mybusiness.com" }` |
-| Price history | `GET /api/price-history/{domain}` |
+| Method | Path | What it does |
+|---|---|---|
+| GET | `/api/health` | API and database status, connected registrars, demo mode |
+| POST | `/api/domains/search` | Availability plus prices from every registrar. Body: `{"domain": "mybusiness.com"}` |
+| GET | `/api/domains/{domain}` | Last saved availability result |
+| GET | `/api/domains/{domain}/prices` | Last saved price from each registrar |
+| POST | `/api/recommendations` | Alternative names, each confirmed available. Body: `{"domain": "..."}` |
+| GET | `/api/price-history/{domain}` | Lowest saved first-year price for the extension, by month |
 
-Invalid input returns `422` with a plain-English `detail` string, which the frontend shows as-is.
+## How it's organized
 
-## Where things live
-
-- `app/main.py`: routes, CORS, error handling
-- `app/services.py`: what each endpoint does
-- `app/providers/`: data sources (`demo.py`, `rdap.py`). Real registrar price integrations go here next
-- `app/schemas.py`: response shapes
-- `app/domain.py`: domain cleaning and validation
-
-## Docker
-
-```bash
-docker build -t pricemydomain-api backend
-docker run -p 8000:8000 -e AVAILABILITY_SOURCE=rdap pricemydomain-api
+```
+app/
+  main.py              app setup, CORS, routes
+  config.py            settings from environment variables / backend/.env
+  db.py, models.py     database connection and tables
+  domain_utils.py      domain cleanup and validation
+  providers/           one adapter per data source
+    base.py            the interface every registrar implements
+    rdap.py            real availability from the domain registries
+    demo.py            sample prices (until real registrars are connected)
+    registry.py        picks adapters from the PROVIDERS setting
+  services/            search, saving, suggestions, price history
+  routers/             the HTTP endpoints
+tests/
 ```
 
-The container listens on `$PORT` (default 8000), which is what Cloud Run, App Runner and Azure Container Apps expect.
+## Adding a real registrar (Phase 4)
+
+1. Create `app/providers/<registrar>.py` with a class that implements `RegistrarAdapter.get_offer()` and turns the registrar's response into an `Offer`.
+2. Add its API key to `config.py` and `backend/.env` (never the frontend).
+3. Register it in `providers/registry.py` and add its name to `PROVIDERS`.
+
+Rules every adapter follows:
+- If the registrar fails or times out, raise `ProviderError`. The search reports it and never makes up a price.
+- Return `None` if the registrar doesn't sell that extension.
