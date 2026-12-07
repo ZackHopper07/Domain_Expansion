@@ -108,6 +108,12 @@ class PriceListRegistrar(RegistrarAdapter):
         # Keep serving the last good list, if there is one.
         log.warning("Couldn't download %s prices (keeping copy from %s): %s", self.name, self._fetched_at, self._last_error)
 
+    def snapshot(self) -> tuple[dict[str, ListPrice], datetime] | None:
+        """The price list currently in memory and when it was downloaded, or None if not loaded yet."""
+        if not self._prices or self._fetched_at is None:
+            return None
+        return dict(self._prices), self._fetched_at
+
     async def _price_list(self) -> dict[str, ListPrice]:
         if self._prices:
             if time.monotonic() - self._loaded_at >= PRICE_LIST_TTL_SECONDS:

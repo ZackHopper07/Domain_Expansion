@@ -81,6 +81,8 @@ The containers restart on their own after a reboot.
 | `WEB_PORT` | `80` | Port the site listens on |
 | `AVAILABILITY` | `rdap` | `rdap` = real registry lookups, `demo` = sample data |
 | `PROVIDERS` | `porkbun,namesilo,dynadot` | Registrars to compare. `demo` = sample data |
+| `PRICE_SNAPSHOTS` | `true` | Save every registrar's prices once a day for the price-history chart |
+| `PRICE_SNAPSHOT_HOUR_UTC` | `1` | Hour of the day (UTC) the daily price snapshot runs |
 | `NAMESILO_API_KEY` | (empty) | NameSilo API key. Empty = NameSilo is skipped |
 | `DYNADOT_API_KEY` | (empty) | Dynadot API key. Empty = Dynadot is skipped |
 

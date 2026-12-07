@@ -27,6 +27,8 @@ services:
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://localhost:5180}
       AVAILABILITY: ${AVAILABILITY:-rdap}
       PROVIDERS: ${PROVIDERS:-porkbun,namesilo,dynadot}
+      PRICE_SNAPSHOTS: ${PRICE_SNAPSHOTS:-true}
+      PRICE_SNAPSHOT_HOUR_UTC: ${PRICE_SNAPSHOT_HOUR_UTC:-1}
       NAMESILO_API_KEY: ${NAMESILO_API_KEY:-}
       DYNADOT_API_KEY: ${DYNADOT_API_KEY:-}
     ports:
