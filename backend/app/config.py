@@ -26,8 +26,14 @@ class Settings(BaseSettings):
     # Where availability comes from: "rdap" = real registry lookups, "demo" = sample data (used in tests).
     availability: str = "rdap"
 
-    # Which registrar adapters supply prices. "demo" = sample prices until real registrars are connected.
-    providers: str = "demo"
+    # Which registrars supply prices, comma-separated. Real ones: "porkbun" (public, no key),
+    # "namesilo" and "dynadot" (need the API keys below). "demo" = made-up sample registrars
+    # (used in tests and offline). A registrar whose key is missing is skipped.
+    providers: str = "porkbun,namesilo,dynadot"
+
+    # Registrar API keys. Keep them in backend/.env only: never in the frontend or in git.
+    namesilo_api_key: str = ""
+    dynadot_api_key: str = ""
 
     @property
     def cors_origin_list(self) -> list[str]:

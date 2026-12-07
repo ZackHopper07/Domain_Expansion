@@ -26,7 +26,9 @@ services:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-pricemydomain}:${POSTGRES_PASSWORD:-pricemydomain}@db:5432/${POSTGRES_DB:-pricemydomain}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://localhost:5180}
       AVAILABILITY: ${AVAILABILITY:-rdap}
-      PROVIDERS: ${PROVIDERS:-demo}
+      PROVIDERS: ${PROVIDERS:-porkbun,namesilo,dynadot}
+      NAMESILO_API_KEY: ${NAMESILO_API_KEY:-}
+      DYNADOT_API_KEY: ${DYNADOT_API_KEY:-}
     ports:
       - "8000:8000"
     depends_on:
