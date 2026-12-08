@@ -10,6 +10,8 @@ What these prices are: Porkbun's standard prices in US dollars, before tax and b
 
 **Daily price collection.** Once a day (at `PRICE_SNAPSHOT_HOUR_UTC`, default 01:00 UTC) and shortly after startup if today's is missing, the backend saves every registrar's full price list (about 1,900 rows) to the `tld_price_snapshots` table. The price-history chart is built from these, so history grows for every extension, not only searched ones. Running twice on one day is harmless: a registrar that already has today's snapshot is skipped. `/api/health` shows the last day saved as `last_price_snapshot`.
 
+**AI name suggestions.** When a name is taken, an AI model (Anthropic's `claude-opus-5-5` at low effort, set with `AI_API_KEY` / `AI_MODEL`) suggests 15 alternatives as structured JSON. The model is never trusted on availability or price: every idea is cleaned up, checked with the real RDAP lookup and priced from the real registrar lists, and only free names are shown (up to 6). Ideas are cached per name for an hour, so repeat searches cost nothing. If the AI isn't configured, times out, fails, declines, or every idea is taken, the simple rule-based ideas are used instead, so suggestions never break. Responses say which was used (`"method": "ai"` or `"rules"`). Tests use a fake AI and never call the real one.
+
 More registrars can be added as one adapter each (see below). `PROVIDERS=demo` switches back to made-up sample registrars for offline work; tests use it.
 
 ## Run it with Docker (recommended)

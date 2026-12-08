@@ -11,6 +11,7 @@ from app.config import get_settings
 from app.db import SessionLocal, create_tables
 from app.providers.registry import get_providers
 from app.routers import domains, health, history, recommendations
+from app.services.ai_names import get_ai_generator
 from app.services.snapshots import run_daily
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -39,6 +40,9 @@ async def lifespan(app: FastAPI):
         snapshots.cancel()
     warm_up.cancel()
     await providers.aclose()
+    ai = get_ai_generator()
+    if ai:
+        await ai.aclose()
 
 
 app = FastAPI(

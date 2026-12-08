@@ -6,3 +6,4 @@ asyncpg==0.30.0
 aiosqlite==0.21.0
 httpx==0.28.1
 tldextract==5.3.0
+anthropic==2.18.0
