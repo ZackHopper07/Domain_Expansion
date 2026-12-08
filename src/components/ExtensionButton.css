@@ -69,3 +69,23 @@
     width: 320px;
   }
 }
+
+.ext-steps {
+  margin: 8px 0 10px;
+  padding-left: 18px;
+}
+
+.ext-steps li + li {
+  margin-top: 4px;
+}
+
+.ext-steps code {
+  font-size: 0.85em;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--page, #f5f8fa);
+}
+
+.ext-guide {
+  font-weight: 700;
+}

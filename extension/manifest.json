@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "PriceMyDomain",
+  "short_name": "PriceMyDomain",
+  "version": "0.1.0",
+  "description": "Check if a domain is free and compare first-year, renewal and transfer prices across registrars.",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_title": "Check a domain on PriceMyDomain",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "options_page": "options.html",
+  "omnibox": { "keyword": "pmd" },
+  "permissions": ["storage", "contextMenus", "activeTab"],
+  "host_permissions": ["http://localhost/*", "http://127.0.0.1/*"],
+  "optional_host_permissions": ["http://*/*", "https://*/*"]
+}

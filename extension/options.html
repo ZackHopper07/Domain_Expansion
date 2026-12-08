@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PriceMyDomain extension settings</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body class="page">
+    <h1>PriceMyDomain extension settings</h1>
+    <p class="lead">Tell the extension where your PriceMyDomain website and API are running.</p>
+
+    <form id="form" novalidate>
+      <div class="field">
+        <label for="siteUrl">Website address</label>
+        <div class="row"><input id="siteUrl" type="url" spellcheck="false" required /></div>
+        <small>Opened by "Open full comparison", right-click and the <code>pmd</code> shortcut. Local development: <code>http://localhost:5180</code>.</small>
+      </div>
+      <div class="field">
+        <label for="apiUrl">API address</label>
+        <div class="row"><input id="apiUrl" type="url" spellcheck="false" required /></div>
+        <small>Local development: <code>http://localhost:8000</code>. On a server set up with the deploy guide, the same address as the website (for example <code>http://192.168.176.152</code>).</small>
+      </div>
+      <div class="row">
+        <button type="submit" class="btn primary">Save and test</button>
+        <button type="button" id="reset" class="btn link-btn" style="width:auto;margin:0">Use local defaults</button>
+      </div>
+      <p id="status" class="status-line" role="status"></p>
+    </form>
+
+    <script type="module" src="options.js"></script>
+  </body>
+</html>

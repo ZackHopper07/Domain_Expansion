@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PriceMyDomain</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="top">
+      <img src="icons/icon-32.png" width="24" height="24" alt="" />
+      <span class="brand">PriceMyDomain</span>
+      <button type="button" id="settings" class="icon-btn" title="Settings" aria-label="Settings">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      </button>
+    </header>
+
+    <section id="access" class="panel" hidden>
+      <p class="panel-title">One-time permission</p>
+      <p>To check prices, the extension needs to reach your PriceMyDomain server at <strong id="access-origin"></strong>.</p>
+      <button type="button" id="grant" class="btn primary">Allow access</button>
+      <p class="hint">Wrong address? <a href="#" id="access-settings">Change it in settings</a>.</p>
+    </section>
+
+    <form id="search" autocomplete="off" novalidate>
+      <label for="query">Domain name</label>
+      <div class="row">
+        <input id="query" type="text" inputmode="url" spellcheck="false" autocapitalize="none" placeholder="mybusiness.com" />
+        <button type="submit" id="go" class="btn primary">Check</button>
+      </div>
+      <button type="button" id="this-site" class="chip" hidden></button>
+    </form>
+
+    <main id="output" aria-live="polite"></main>
+
+    <template id="result-tpl">
+      <article class="result">
+        <div class="result-head">
+          <span class="pill"></span>
+          <p class="domain"></p>
+        </div>
+        <p class="message"></p>
+        <p class="note" hidden></p>
+        <ul class="offers"></ul>
+        <p class="errors" hidden></p>
+        <p class="sample" hidden>Sample prices, not real quotes.</p>
+        <button type="button" class="btn link-btn open-site">Open full comparison</button>
+      </article>
+    </template>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

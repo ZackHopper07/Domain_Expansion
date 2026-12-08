@@ -59,6 +59,7 @@ Extra libraries, each chosen for one job: **Vite** (React build tool; the spec n
 | **7. Frontend** | Search with validation, availability card, sortable comparison table (cards on phones), suggestions, price-history chart with a table view, dark mode, sign-up/log-in pages (interface only), FAQ, honest "demo"/"sample" labels driven by the backend |
 | **8. Testing & security** | 106 backend tests, 18 website tests, 76 Postman checks, accuracy and speed scripts, 11 security tests, dependency audits. Three problems found and fixed ([test report](testing/README.md)) |
 | **9. Deployment & evaluation** | Docker Compose with nginx (rate limit, security headers), deployed on an Apache CloudStack VM, reachable from other devices through VMware port forwarding |
+| **Extra: Chrome extension** | Toolbar popup (search, all registrars' prices, cheapest first, "Check this site"), right-click "Check on PriceMyDomain", `pmd` address-bar shortcut, settings page. Uses the same API, so keys stay on the server ([extension/README.md](../extension/README.md)) |
 | **10. Documentation & presentation** | This report, architecture, database and API docs, test report, deploy guide |
 
 ## 6. Key results
@@ -90,7 +91,8 @@ From the [test report](testing/README.md), 8 December 2026:
 | CI can't run | The workflow is in the repository, but GitHub refuses to run it because of an account billing restriction; all checks were run manually before merging |
 | No automated tests on PostgreSQL itself | Tests use SQLite with the same models; PostgreSQL was checked manually in Docker |
 | No database migrations | New tables are added automatically, but changing an existing table needs Alembic first |
-| Sign-up/log-in and the Chrome extension are placeholders | Interface only |
+| Sign-up/log-in pages are a placeholder | Interface only |
+| Chrome extension isn't on the Chrome Web Store | Installed with "Load unpacked" from the `extension` folder |
 | Usability testing not yet done | Plan and template are in the test report |
 
 ## 9. Future work
@@ -101,7 +103,7 @@ From the [test report](testing/README.md), 8 December 2026:
 4. Run CI (after the billing restriction is lifted), including tests against PostgreSQL.
 5. Alembic migrations.
 6. User accounts and price alerts ("tell me when `.io` drops below $30").
-7. Compare several extensions side by side; the Chrome extension.
+7. Compare several extensions side by side; publish the Chrome extension on the Chrome Web Store.
 
 ## 10. Running the project
 
