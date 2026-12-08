@@ -8,6 +8,7 @@ import logging
 from decimal import Decimal
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain_utils import ParsedDomain
@@ -32,62 +33,75 @@ async def _get_registrar(session: AsyncSession, offer: Offer) -> Registrar:
 
 
 async def save_search(session: AsyncSession, term: str, domain: ParsedDomain, result: LookupResult) -> None:
-    try:
-        now = utcnow()
-        row = await session.scalar(select(Domain).where(Domain.name == domain.domain))
-        if row is None:
-            row = Domain(name=domain.domain, label=domain.label, tld=domain.tld, status=result.status, checked_at=now)
-            session.add(row)
-            await session.flush()
-        else:
-            row.status = result.status
-            row.checked_at = now
+    for attempt in (1, 2):
+        try:
+            await _save_search_once(session, term, domain, result)
+            return
+        except IntegrityError:
+            # Two searches for the same new domain (or registrar) at the same moment: the other one
+            # saved it first. Roll back and try once more; the second attempt finds and updates its row.
+            await session.rollback()
+            if attempt == 2:
+                log.exception("Couldn't save search for %s after a retry", domain.domain)
+        except Exception:
+            await session.rollback()
+            log.exception("Couldn't save search for %s", domain.domain)
+            return
 
-        for offer in result.offers:
-            registrar = await _get_registrar(session, offer)
-            values = dict(
-                registration_price=_money(offer.registration_price),
-                renewal_price=_money(offer.renewal_price),
-                transfer_price=_money(offer.transfer_price),
-                currency=offer.currency,
-            )
 
-            latest = await session.scalar(
-                select(DomainPrice).where(DomainPrice.domain_id == row.id, DomainPrice.registrar_id == registrar.id)
-            )
-            if latest is None:
-                latest = DomainPrice(domain_id=row.id, registrar_id=registrar.id)
-                session.add(latest)
-            for key, value in values.items():
-                setattr(latest, key, value)
-            latest.is_promotional = offer.is_promotional
-            latest.updated_at = offer.updated_at
+async def _save_search_once(session: AsyncSession, term: str, domain: ParsedDomain, result: LookupResult) -> None:
+    now = utcnow()
+    row = await session.scalar(select(Domain).where(Domain.name == domain.domain))
+    if row is None:
+        row = Domain(name=domain.domain, label=domain.label, tld=domain.tld, status=result.status, checked_at=now)
+        session.add(row)
+        await session.flush()
+    else:
+        row.status = result.status
+        row.checked_at = now
 
-            session.add(
-                PriceHistory(
-                    domain_id=row.id,
-                    registrar_id=registrar.id,
-                    tld=domain.tld,
-                    source=offer.source,
-                    recorded_at=now,
-                    **values,
-                )
-            )
+    for offer in result.offers:
+        registrar = await _get_registrar(session, offer)
+        values = dict(
+            registration_price=_money(offer.registration_price),
+            renewal_price=_money(offer.renewal_price),
+            transfer_price=_money(offer.transfer_price),
+            currency=offer.currency,
+        )
+
+        latest = await session.scalar(
+            select(DomainPrice).where(DomainPrice.domain_id == row.id, DomainPrice.registrar_id == registrar.id)
+        )
+        if latest is None:
+            latest = DomainPrice(domain_id=row.id, registrar_id=registrar.id)
+            session.add(latest)
+        for key, value in values.items():
+            setattr(latest, key, value)
+        latest.is_promotional = offer.is_promotional
+        latest.updated_at = offer.updated_at
 
         session.add(
-            Search(
-                term=term[:300],
-                domain=domain.domain,
-                status=result.status,
-                offer_count=len(result.offers),
-                error_count=len(result.errors),
-                searched_at=now,
+            PriceHistory(
+                domain_id=row.id,
+                registrar_id=registrar.id,
+                tld=domain.tld,
+                source=offer.source,
+                recorded_at=now,
+                **values,
             )
         )
-        await session.commit()
-    except Exception:
-        await session.rollback()
-        log.exception("Couldn't save search for %s", domain.domain)
+
+    session.add(
+        Search(
+            term=term[:300],
+            domain=domain.domain,
+            status=result.status,
+            offer_count=len(result.offers),
+            error_count=len(result.errors),
+            searched_at=now,
+        )
+    )
+    await session.commit()
 
 
 async def save_recommendation(session: AsyncSession, requested: str, suggestions: list[dict], method: str) -> None:
