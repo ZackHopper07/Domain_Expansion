@@ -1,4 +1,4 @@
-fastapi==0.115.12
+fastapi==0.165.2
 uvicorn[standard]==0.34.2
 pydantic-settings==2.9.1
 sqlalchemy[asyncio]==2.0.41
@@ -7,3 +7,7 @@ aiosqlite==0.21.0
 httpx==0.28.1
 tldextract==5.3.0
 anthropic==2.18.0
+
+# Security minimums for indirect dependencies (found by pip-audit, see docs/testing)
+filelock>=4.3.0
+certifi>=2026.10.18
