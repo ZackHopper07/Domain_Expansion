@@ -1,0 +1,75 @@
+# Runs on every pull request and every push to main.
+# A red ✗ on a pull request means something is broken: open "Details" to see which step failed.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A newer push to the same branch cancels the run still going for the older one.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Website (lint + test + build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+  backend:
+    name: Backend (tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"  # same as backend/Dockerfile
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+
+      - name: Install
+        run: pip install -r requirements-dev.txt
+
+      # The tests use a temporary SQLite database and fake registrars, registries and AI,
+      # so they need no API keys, no PostgreSQL and no internet access.
+      - name: Test
+        run: pytest -q
+
+  docker:
+    name: Docker images (build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build production images
+        env:
+          POSTGRES_PASSWORD: ci-build-only  # required by docker-compose.prod.yml; nothing is started
+        run: docker compose -f docker-compose.prod.yml build backend web
