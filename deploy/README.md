@@ -36,7 +36,7 @@ chmod 600 .env
 Add the registrar API keys to the same file (`.env` is git-ignored; don't commit it):
 
 ```bash
-nano .env      # add NAMESILO_API_KEY=... and DYNADOT_API_KEY=...
+nano .env      # add NAMESILO_API_KEY=..., DYNADOT_API_KEY=... and AI_API_KEY=...
 ```
 
 Some registrars only accept API calls from IP addresses you've allowed in their API settings. If a registrar shows "Couldn't load … price list", check that the server's public IP is allowed.
@@ -83,6 +83,8 @@ The containers restart on their own after a reboot.
 | `PROVIDERS` | `porkbun,namesilo,dynadot` | Registrars to compare. `demo` = sample data |
 | `PRICE_SNAPSHOTS` | `true` | Save every registrar's prices once a day for the price-history chart |
 | `PRICE_SNAPSHOT_HOUR_UTC` | `1` | Hour of the day (UTC) the daily price snapshot runs |
+| `AI_API_KEY` | (empty) | Anthropic API key for AI name suggestions. Empty = simple rule-based ideas |
+| `AI_MODEL` | `claude-opus-5-5` | Model used for name suggestions |
 | `NAMESILO_API_KEY` | (empty) | NameSilo API key. Empty = NameSilo is skipped |
 | `DYNADOT_API_KEY` | (empty) | Dynadot API key. Empty = Dynadot is skipped |
 

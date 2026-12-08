@@ -69,6 +69,7 @@ class RecommendationResponse(BaseModel):
     suggestions: list[SuggestionOut]
     generated_at: datetime
     source: str
+    method: Literal["ai", "rules"] = "rules"  # where the ideas came from
 
 
 class HistoryPoint(BaseModel):

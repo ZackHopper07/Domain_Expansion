@@ -1,14 +1,16 @@
 """Alternative-name suggestions.
 
-Phase 3 uses simple rules (add a prefix, suffix or another extension).
-Phase 6 swaps the candidate generator for an LLM. Either way, every
-candidate goes through the real availability check before it's shown.
+Ideas come from the AI when it's configured (services/ai_names.py), and from
+simple rules (add a prefix, suffix or another extension) otherwise or when the
+AI fails. Either way, every candidate goes through the real availability check
+and real registrar prices before it's shown.
 """
 
 import asyncio
 
 from app.domain_utils import InvalidDomain, ParsedDomain, parse_domain
 from app.providers.registry import Providers
+from app.services.ai_names import AiNameGenerator
 from app.services.lookup import check_availability, lookup
 
 MAX_SUGGESTIONS = 6
@@ -30,7 +32,7 @@ def rule_based_candidates(domain: ParsedDomain) -> list[tuple[str, str]]:
     ]
 
 
-async def suggest(providers: Providers, domain: ParsedDomain) -> list[dict]:
+def _rule_candidates(domain: ParsedDomain) -> list[tuple[ParsedDomain, str]]:
     seen = {domain.domain}
     candidates: list[tuple[ParsedDomain, str]] = []
     for name, reason in rule_based_candidates(domain):
@@ -41,7 +43,23 @@ async def suggest(providers: Providers, domain: ParsedDomain) -> list[dict]:
         if parsed.domain not in seen:
             seen.add(parsed.domain)
             candidates.append((parsed, reason))
+    return candidates
 
+
+async def suggest(
+    providers: Providers, domain: ParsedDomain, ai: AiNameGenerator | None = None
+) -> tuple[list[dict], str]:
+    """Returns (suggestions, method) where method is "ai" or "rules"."""
+    ai_ideas = await ai.ideas(domain) if ai else None
+    if ai_ideas:
+        suggestions = await _check_and_price(providers, ai_ideas)
+        if suggestions:
+            return suggestions, "ai"
+        # Every AI idea was taken; the simple variations may still find something free.
+    return await _check_and_price(providers, _rule_candidates(domain)), "rules"
+
+
+async def _check_and_price(providers: Providers, candidates: list[tuple[ParsedDomain, str]]) -> list[dict]:
     statuses = await asyncio.gather(*(check_availability(providers, c) for c, _ in candidates))
     available = [(c, reason) for (c, reason), (s, _) in zip(candidates, statuses) if s == "available"][
         :MAX_SUGGESTIONS

@@ -31,7 +31,9 @@ export default function Suggestions({ domain, onSearch }) {
             Available alternatives
           </h3>
           <p className="card-sub">
-            Ideas based on your name. We only list ones our availability check confirmed are free.
+            {state.data?.method === 'ai'
+              ? 'Ideas suggested by AI from your name. We only list ones our availability check confirmed are free.'
+              : 'Ideas based on your name. We only list ones our availability check confirmed are free.'}
           </p>
         </div>
       </div>
