@@ -1,0 +1,258 @@
+{
+  "info": {
+    "name": "PriceMyDomain API",
+    "description": "Functional and API integration tests for the PriceMyDomain backend (spec §12).\n\nImport into Postman, or run from the command line:\n  npx newman run tests/postman/PriceMyDomain.postman_collection.json --env-var baseUrl=http://localhost:8000\n\nSet `baseUrl` to the API you want to test (local backend, or http://<server> behind nginx). The searches use live registries and registrars, so the backend needs internet access.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8000" },
+    { "key": "takenDomain", "value": "google.com" },
+    { "key": "freeDomain", "value": "pmd-postman-check-xq7z.com" }
+  ],
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Checks that run after every request",
+          "pm.test('Responds within 30 seconds', () => pm.expect(pm.response.responseTime).to.be.below(30000));",
+          "pm.test('Returns JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Health",
+      "item": [
+        {
+          "name": "Health check",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/health" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "const body = pm.response.json();",
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('API and database are up', () => { pm.expect(body.status).to.eql('ok'); pm.expect(body.database).to.eql('ok'); });",
+            "pm.test('At least one registrar is connected', () => pm.expect(body.providers).to.be.an('array').that.is.not.empty);",
+            "pm.test('Availability comes from RDAP', () => pm.expect(body.availability_source).to.eql('rdap'));",
+            "pm.test('Prices are live, not demo', () => pm.expect(body.demo_mode).to.eql(false));"
+          ] } }]
+        }
+      ]
+    },
+    {
+      "name": "2. Search",
+      "item": [
+        {
+          "name": "Search a taken domain",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/domains/search",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"domain\": \"{{takenDomain}}\"}" }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "const body = pm.response.json();",
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Domain is reported as registered', () => pm.expect(body.status).to.eql('registered'));",
+            "pm.test('Checked with the real registry', () => pm.expect(body.availability_source).to.eql('rdap'));",
+            "pm.test('No first-year price for a taken name', () => body.offers.forEach(o => pm.expect(o.registration_price).to.be.null));",
+            "pm.test('Renewal prices are still shown', () => pm.expect(body.offers.some(o => o.renewal_price > 0)).to.be.true);",
+            "pm.test('Every registrar is either priced or reported as an error', () => pm.expect(body.offers.length + body.errors.length).to.be.above(0));"
+          ] } }]
+        },
+        {
+          "name": "Search a free domain",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/domains/search",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"domain\": \"{{freeDomain}}\"}" }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "const body = pm.response.json();",
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Domain is reported as available', () => pm.expect(body.status).to.eql('available'));",
+            "pm.test('At least one registrar offers a first-year price', () => pm.expect(body.offers.some(o => o.registration_price > 0)).to.be.true);",
+            "pm.test('Every offer has the fields the website reads', () => body.offers.forEach(o => {",
+            "  pm.expect(o).to.have.all.keys('registrar','registration_price','renewal_price','transfer_price','currency','is_promotional','updated_at','source');",
+            "  pm.expect(o.currency).to.eql('USD');",
+            "}));",
+            "pm.test('Prices are live, not demo', () => pm.expect(body.source).to.eql('live'));"
+          ] } }]
+        },
+        {
+          "name": "Search cleans up messy input",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/domains/search",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"domain\": \"  HTTPS://www.Google.COM/about?x=1 \"}" }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "const body = pm.response.json();",
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Normalized to google.com', () => { pm.expect(body.domain).to.eql('google.com'); pm.expect(body.name).to.eql('google'); pm.expect(body.tld).to.eql('com'); });"
+          ] } }]
+        },
+        {
+          "name": "Search adds .com when no extension is given",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/domains/search",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"domain\": \"google\"}" }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Searched google.com', () => pm.expect(pm.response.json().domain).to.eql('google.com'));"
+          ] } }]
+        },
+        {
+          "name": "Extension without RDAP is unknown, not guessed",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/domains/search",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"domain\": \"google.io\"}" }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "const body = pm.response.json();",
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Status is unknown', () => pm.expect(body.status).to.eql('unknown'));",
+            "pm.test('Explains why', () => pm.expect(body.status_note).to.be.a('string').and.not.empty);"
+          ] } }]
+        }
+      ]
+    },
+    {
+      "name": "3. Input validation (errors)",
+      "item": [
+        {
+          "name": "Spaces in the name are rejected",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/domains/search",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"domain\": \"my business.com\"}" }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 422', () => pm.response.to.have.status(422));",
+            "pm.test('Plain-English message', () => pm.expect(pm.response.json().detail).to.be.a('string').and.include('spaces'));"
+          ] } }]
+        },
+        {
+          "name": "Subdomain points to the registrable name",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/domains/search",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"domain\": \"shop.google.com\"}" }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 422', () => pm.response.to.have.status(422));",
+            "pm.test('Suggests google.com', () => pm.expect(pm.response.json().detail).to.include('google.com'));"
+          ] } }]
+        },
+        {
+          "name": "Made-up extension is rejected",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/domains/search",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"domain\": \"brand.zzzz\"}" }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 422', () => pm.response.to.have.status(422));",
+            "pm.test('Message is a string', () => pm.expect(pm.response.json().detail).to.be.a('string'));"
+          ] } }]
+        },
+        {
+          "name": "Missing body gets a readable message",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/domains/search",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{}" }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 422', () => pm.response.to.have.status(422));",
+            "pm.test('Plain-English message', () => pm.expect(pm.response.json().detail).to.be.a('string').and.include('domain'));"
+          ] } }]
+        },
+        {
+          "name": "Script-like input is rejected",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/domains/search",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"domain\": \"<script>alert(1)</script>.com\"}" }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 422', () => pm.response.to.have.status(422));"
+          ] } }]
+        }
+      ]
+    },
+    {
+      "name": "4. Saved data",
+      "item": [
+        {
+          "name": "Last saved result for a searched domain",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/domains/{{takenDomain}}" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "const body = pm.response.json();",
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Saved as registered', () => pm.expect(body.status).to.eql('registered'));"
+          ] } }]
+        },
+        {
+          "name": "Last saved prices for a searched domain",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/domains/{{takenDomain}}/prices" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Has saved offers', () => pm.expect(pm.response.json().offers).to.be.an('array').that.is.not.empty);"
+          ] } }]
+        },
+        {
+          "name": "Never-searched domain is 404",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/domains/never-searched-xq7z-{{$timestamp}}.com" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status 404', () => pm.response.to.have.status(404));"
+          ] } }]
+        },
+        {
+          "name": "Price history for an extension",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/price-history/{{takenDomain}}" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "const body = pm.response.json();",
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Monthly lowest first-year price in USD', () => { pm.expect(body.metric).to.eql('lowest_registration'); pm.expect(body.currency).to.eql('USD'); });",
+            "pm.test('Points are in date order', () => { const d = body.points.map(p => p.date); pm.expect(d).to.eql([...d].sort()); });"
+          ] } }]
+        }
+      ]
+    },
+    {
+      "name": "5. Alternative names",
+      "item": [
+        {
+          "name": "Suggestions for a taken domain",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/recommendations",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"domain\": \"coffeeshop.com\"}" }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "const body = pm.response.json();",
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Says where ideas came from', () => pm.expect(['ai', 'rules']).to.include(body.method));",
+            "pm.test('At most 6 suggestions, all available', () => { pm.expect(body.suggestions.length).to.be.at.most(6); body.suggestions.forEach(s => pm.expect(s.status).to.eql('available')); });",
+            "pm.test('No duplicates, and never the searched name', () => { const d = body.suggestions.map(s => s.domain); pm.expect(new Set(d).size).to.eql(d.length); pm.expect(d).to.not.include('coffeeshop.com'); });"
+          ] } }]
+        }
+      ]
+    }
+  ]
+}

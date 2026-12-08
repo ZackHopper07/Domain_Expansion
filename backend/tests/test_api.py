@@ -181,3 +181,23 @@ async def test_cors_allows_vite_dev_server(client):
         headers={"Origin": "http://localhost:5173", "Access-Control-Request-Method": "POST"},
     )
     assert res.headers["access-control-allow-origin"] == "http://localhost:5173"
+
+
+async def test_simultaneous_searches_for_a_new_domain_are_all_saved(client, caplog):
+    # Regression: two first-time searches for the same domain used to clash on the
+    # domains.name unique key, and the second search was silently not saved.
+    import asyncio
+
+    from sqlalchemy import func, select
+
+    from app.db import SessionLocal
+    from app.models import Domain, Search
+
+    name = "simultaneous-new-name.com"
+    responses = await asyncio.gather(*(client.post("/api/domains/search", json={"domain": name}) for _ in range(5)))
+    assert all(r.status_code == 200 for r in responses)
+
+    async with SessionLocal() as session:
+        assert await session.scalar(select(func.count()).select_from(Domain).where(Domain.name == name)) == 1
+        assert await session.scalar(select(func.count()).select_from(Search).where(Search.domain == name)) == 5
+    assert "Couldn't save search" not in caplog.text
