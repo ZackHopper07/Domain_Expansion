@@ -9,6 +9,8 @@ os.environ["DATABASE_URL"] = f"sqlite+aiosqlite:///{_db_file.as_posix()}"
 os.environ["PROVIDERS"] = "demo"
 os.environ["AVAILABILITY"] = "demo"  # no real registry calls in API tests
 os.environ["PRICE_SNAPSHOTS"] = "false"  # tests run the collector directly
+os.environ["AI_API_KEY"] = ""  # never call the real AI from tests
+os.environ["CLAUDE_API_KEY"] = ""
 
 import pytest_asyncio  # noqa: E402
 from httpx import ASGITransport, AsyncClient  # noqa: E402

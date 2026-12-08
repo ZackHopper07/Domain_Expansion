@@ -1,6 +1,7 @@
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ENV_FILE = Path(__file__).resolve().parent.parent / ".env"  # backend/.env, wherever the app is started from
@@ -34,6 +35,12 @@ class Settings(BaseSettings):
     # Save every registrar's full price list once a day, for the price-history chart.
     price_snapshots: bool = True
     price_snapshot_hour_utc: int = 1  # hour of the day (UTC) the daily snapshot runs
+
+    # AI name suggestions (spec Phase 6). Without a key, suggestions use simple rules instead.
+    # The key stays in backend/.env only: never in the frontend or in git.
+    ai_api_key: str = Field(default="", validation_alias=AliasChoices("AI_API_KEY", "CLAUDE_API_KEY"))
+    ai_model: str = "claude-opus-5-5"
+    ai_timeout_seconds: float = 20.0
 
     # Registrar API keys. Keep them in backend/.env only: never in the frontend or in git.
     namesilo_api_key: str = ""
