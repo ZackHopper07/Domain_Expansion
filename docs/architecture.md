@@ -46,6 +46,7 @@ flowchart LR
 | ↳ Data sources | `providers/` | One adapter per source: `rdap.py` (availability), `porkbun.py`, `namesilo.py`, `dynadot.py` (prices, sharing `price_list.py`), `demo.py` (sample data for tests) |
 | ↳ Logic | `services/` | Search (`lookup.py`), saving (`storage.py`), suggestions (`recommendations.py`, `ai_names.py`), price history (`history.py`), daily snapshots (`snapshots.py`) |
 | ↳ Data | `models.py`, `db.py` | Database tables ([database](database.md)) and connection |
+| Chrome extension | `extension/` | Toolbar popup, right-click and `pmd` shortcut, calling the same API ([extension guide](../extension/README.md)) |
 | Deployment | `docker-compose.prod.yml`, `deploy/` | nginx + backend + PostgreSQL ([deploy guide](../deploy/README.md)) |
 | Tests | `backend/tests/`, `tests/` | [Test report](testing/README.md) |
 

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { ConeIcon, PuzzleIcon } from './Icons';
+import { PuzzleIcon } from './Icons';
 import './ExtensionButton.css';
 
-// Placeholder until the Chrome extension exists. It explains that the
-// extension is coming instead of linking anywhere.
+// The extension isn't on the Chrome Web Store yet, so this explains how to
+// install it from the repository ("Load unpacked") and links to the guide.
+const GUIDE_URL = 'https://github.com/ZackHopper07/Domain_Expansion/tree/main/extension';
 export default function ExtensionButton() {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef(null);
@@ -36,25 +37,34 @@ export default function ExtensionButton() {
         type="button"
         className="btn ext-btn"
         aria-expanded={open}
-        aria-controls="ext-soon"
+        aria-controls="ext-install"
         onClick={() => setOpen((o) => !o)}
       >
         <PuzzleIcon size={18} />
         <span>Install Chrome extension</span>
-        <span className="soon-badge">Soon</span>
+        <span className="soon-badge">Beta</span>
       </button>
 
       {open && (
-        <div id="ext-soon" className="ext-pop" role="status">
+        <div id="ext-install" className="ext-pop" role="region" aria-label="Install the Chrome extension">
           <span className="ext-pop-icon" aria-hidden="true">
-            <ConeIcon size={22} />
+            <PuzzleIcon size={22} />
           </span>
           <div>
-            <p className="ext-pop-title">Under construction</p>
-            <p>
-              Our Chrome extension isn’t ready yet. When it is, it’ll show PriceMyDomain price comparisons while you
-              browse registrar sites.
-            </p>
+            <p className="ext-pop-title">Check prices from any page</p>
+            <p>Search from your toolbar, or right-click a name on any page.</p>
+            <ol className="ext-steps">
+              <li>Download the project from GitHub and unzip it.</li>
+              <li>
+                In Chrome, open <code>chrome://extensions</code> and turn on Developer mode.
+              </li>
+              <li>
+                Click <strong>Load unpacked</strong> and pick the <code>extension</code> folder.
+              </li>
+            </ol>
+            <a className="ext-guide" href={GUIDE_URL} target="_blank" rel="noopener noreferrer">
+              Open the install guide
+            </a>
           </div>
         </div>
       )}
