@@ -94,7 +94,7 @@ class Recommendation(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     requested_domain: Mapped[str] = mapped_column(String(253), index=True)
     suggestions: Mapped[list] = mapped_column(JSON)  # [{"domain": ..., "reason": ..., "lowest_price": ...}]
-    method: Mapped[str] = mapped_column(String(50))  # "rules" now, "llm" from Phase 6
+    method: Mapped[str] = mapped_column(String(50))  # where the ideas came from: "ai" or "rules"
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
