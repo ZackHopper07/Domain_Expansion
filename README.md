@@ -2,6 +2,8 @@
 
 React (JavaScript) + plain CSS, built with Vite. Uses the browser's built-in `fetch` to talk to the FastAPI backend.
 
+**Project documentation** (report, architecture, database, API, tests): see [`docs/`](docs/README.md).
+
 ## Run it
 
 ```bash
