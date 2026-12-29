@@ -6,7 +6,7 @@ import PriceHistory from './PriceHistory';
 import { AlertIcon, RefreshIcon } from './Icons';
 import './Results.css';
 
-const Results = forwardRef(function Results({ state, onRetry, onSearch }, headingRef) {
+const Results = forwardRef(function Results({ state, onRetry, onSearch, user, saved, disabled, saveError, change }, headingRef) {
   const { status, result, error, domain } = state;
 
   return (
@@ -34,6 +34,18 @@ const Results = forwardRef(function Results({ state, onRetry, onSearch }, headin
 
         {status === 'success' && result && (
           <div className="results-body">
+            {user ? <div className="save-actions">
+              <button className="btn btn-secondary" disabled={disabled} aria-pressed={!!saved}
+                onClick={() => change('saved', { domain, saved: !saved })}>
+                {saved ? 'Remove from saved' : 'Save domain'}
+              </button>
+              {result.source !== 'demo' && <button className="btn btn-secondary" disabled={disabled}
+                aria-pressed={!!saved?.watching}
+                onClick={() => change('saved', { domain, saved: true, watching: !saved?.watching })}>
+                {saved?.watching ? 'Turn off price alerts' : 'Save and track price'}
+              </button>}
+              {saveError && <span role="alert">{saveError}</span>}
+            </div> : <a className="save-login" href="#login">Log in to save {domain}</a>}
             <AvailabilityCard result={result} />
             {result.status !== 'reserved' && <PriceTable result={result} />}
             {result.status !== 'available' && <Suggestions key={result.domain} domain={result.domain} onSearch={onSearch} />}

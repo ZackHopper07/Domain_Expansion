@@ -36,6 +36,8 @@ export default function ExtensionButton() {
         ref={buttonRef}
         type="button"
         className="btn ext-btn"
+        aria-label="Install Chrome extension"
+        title="Install Chrome extension"
         aria-expanded={open}
         aria-controls="ext-install"
         onClick={() => setOpen((o) => !o)}

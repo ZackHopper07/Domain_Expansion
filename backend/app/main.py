@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 from app.config import get_settings
 from app.db import SessionLocal, create_tables
 from app.providers.registry import get_providers
-from app.routers import domains, health, history, recommendations
+from app.routers import auth, dashboard, domains, health, history, recommendations
 from app.services.ai_names import get_ai_generator
 from app.services.snapshots import run_daily
 
@@ -56,18 +56,23 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=get_settings().cors_origin_list,
     allow_methods=["GET", "POST"],
-    allow_headers=["Content-Type"],
+    allow_credentials=True,
+    allow_headers=["Content-Type", "X-PMD-Auth"],
 )
 
 
 # The frontend shows `detail` to the user when it's a string, so malformed
 # requests get one plain sentence instead of FastAPI's field-by-field list.
 @app.exception_handler(RequestValidationError)
-async def bad_request(_: Request, __: RequestValidationError):
+async def bad_request(request: Request, __: RequestValidationError):
+    if request.url.path.startswith("/api/auth/"):
+        return JSONResponse(status_code=422, content={"detail": "Check your account details and try again."})
     return JSONResponse(status_code=422, content={"detail": "Send a JSON body like {\"domain\": \"mybusiness.com\"}."})
 
 
 app.include_router(health.router)
+app.include_router(auth.router)
+app.include_router(dashboard.router)
 app.include_router(domains.router)
 app.include_router(recommendations.router)
 app.include_router(history.router)

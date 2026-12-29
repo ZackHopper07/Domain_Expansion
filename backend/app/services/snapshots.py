@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.models import Registrar, TldPriceSnapshot
 from app.providers.registry import Providers
+from app.services.alerts import check_alerts
 
 log = logging.getLogger(__name__)
 
@@ -95,6 +96,7 @@ async def collect_snapshot(
                 saved[registrar.name] = 0
 
     log.info("Daily price snapshot for %s: %s", day, saved)
+    await check_alerts(sessions, providers)
     return saved
 
 
@@ -118,8 +120,12 @@ async def _wait_for_price_lists(providers: Providers) -> None:
 async def run_daily(sessions: async_sessionmaker[AsyncSession], providers: Providers, hour_utc: int) -> None:
     """Background loop: save today's snapshot soon after startup (if missing), then once a day."""
     await _wait_for_price_lists(providers)
+    first = True
     while True:
         try:
+            if not first:
+                await providers.warm_up()
+            first = False
             await collect_snapshot(sessions, providers)
         except Exception:  # never let the loop die; try again tomorrow
             log.exception("Daily price snapshot failed")

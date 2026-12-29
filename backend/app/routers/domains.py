@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -9,6 +9,7 @@ from app.db import get_session
 from app.domain_utils import InvalidDomain, ParsedDomain, parse_domain
 from app.models import Domain
 from app.providers.registry import Providers, get_providers
+from app.routers.auth import COOKIE, current_digest
 from app.schemas import DomainInfo, DomainRequest, OfferOut, PricesResponse, SearchResponse
 from app.services.lookup import lookup
 from app.services.storage import save_search
@@ -36,13 +37,15 @@ async def get_stored_domain(session: AsyncSession, raw: str) -> Domain:
 @router.post("/search", response_model=SearchResponse)
 async def search(
     body: DomainRequest,
+    request: Request,
     session: AsyncSession = Depends(get_session),
     providers: Providers = Depends(get_providers),
 ):
     """Check availability and compare prices across all registrars."""
     domain = parse_or_422(body.domain)
     result = await lookup(providers, domain)
-    await save_search(session, body.domain, domain, result)
+    signed_search = COOKIE in request.cookies and request.headers.get("X-PMD-Auth") == "1"
+    await save_search(session, body.domain, domain, result, current_digest(request) if signed_search else None)
 
     return SearchResponse(
         domain=domain.domain,

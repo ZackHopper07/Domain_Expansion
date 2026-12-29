@@ -16,7 +16,8 @@ The site compares; it doesn't sell. Visitors buy from the registrar they choose.
 | Compare registration, renewal and transfer prices from multiple registrars | ✅ Porkbun, NameSilo and Dynadot, live |
 | Identify the lowest-cost option | ✅ Cheapest per column, including 1–5 year total cost |
 | Suggest alternatives when a name is unavailable | ✅ AI-generated, each one checked and priced |
-| Store domains, prices, price history, searches and recommendations | ✅ PostgreSQL, 7 tables |
+| Store domain, price and account data | ✅ PostgreSQL, 12 tables |
+| Personal dashboard | ✅ Edit display names, review searches, save domains and track price drops in the app |
 | Show where each price comes from and how fresh it is | ✅ Registrar name and "updated X ago" on every price |
 | Never fabricate availability or prices | ✅ Failures are shown as failures; sample data is labeled |
 | Test functionality, integration, accuracy, performance, security, reliability, usability | ✅ All except usability, which is planned ([test report](testing/README.md)) |
@@ -51,8 +52,8 @@ Extra libraries, each chosen for one job: **Vite** (React build tool; the spec n
 | Phase | What was built |
 |---|---|
 | **1. Requirements** | Specification document: scope, tech stack, rules ("never fabricate", "keys stay in the backend") |
-| **2. System design** | Component layout for the website; API contract; adapter-based backend; 7-table schema |
-| **3. Backend** | FastAPI app with 6 endpoints, input validation (Public Suffix List), PostgreSQL storage, readable errors, health check |
+| **2. System design** | Component layout, API contract, registrar adapters and 12 database tables |
+| **3. Backend** | FastAPI app with 15 endpoints, input validation (Public Suffix List), PostgreSQL storage, readable errors, health check |
 | **4. Domain & price integration** | RDAP availability (registry directory cached daily, answers cached 5 minutes, 4 parallel requests per registry). Price lists from Porkbun, NameSilo and Dynadot, downloaded in the background every 6 hours; each registrar's quirks handled ("--", empty and comma prices) |
 | **5. Comparison & recommendation** | Cheapest per column and over 1–5 years, intro prices flagged, currencies never mixed. Price history from searches plus a **daily snapshot of every registrar's full price list** |
 | **6. AI integration** | The AI suggests 15 names as structured JSON; each is cleaned, checked with RDAP and priced. Cached for an hour; falls back to rule-based ideas when the AI isn't available |
@@ -91,7 +92,7 @@ From the [test report](testing/README.md), 8 December 2026:
 | CI can't run | The workflow is in the repository, but GitHub refuses to run it because of an account billing restriction; all checks were run manually before merging |
 | No automated tests on PostgreSQL itself | Tests use SQLite with the same models; PostgreSQL was checked manually in Docker |
 | No database migrations | New tables are added automatically, but changing an existing table needs Alembic first |
-| Sign-up/log-in pages are a placeholder | Interface only |
+| Email and password accounts | Signup, login and logout implemented. Email verification and password recovery remain open |
 | Chrome extension isn't on the Chrome Web Store | Installed with "Load unpacked" from the `extension` folder |
 | Usability testing not yet done | Plan and template are in the test report |
 
@@ -102,7 +103,7 @@ From the [test report](testing/README.md), 8 December 2026:
 3. Host publicly with HTTPS (a cloud server, or Cloudflare Tunnel from the current setup), with automatic VM start.
 4. Run CI (after the billing restriction is lifted), including tests against PostgreSQL.
 5. Alembic migrations.
-6. User accounts and price alerts ("tell me when `.io` drops below $30").
+6. Email verification, password recovery and email delivery for price alerts.
 7. Compare several extensions side by side; publish the Chrome extension on the Chrome Web Store.
 
 ## 10. Running the project

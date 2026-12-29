@@ -5,6 +5,7 @@ search results and the failure is logged.
 """
 
 import logging
+import time
 from decimal import Decimal
 
 from sqlalchemy import select
@@ -12,7 +13,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain_utils import ParsedDomain
-from app.models import Domain, DomainPrice, PriceHistory, Recommendation, Registrar, Search, utcnow
+from app.models import Domain, DomainPrice, PersonalSearch, PriceHistory, Recommendation, Registrar, Search, UserSession, utcnow
 from app.providers.base import Offer
 from app.services.lookup import LookupResult
 
@@ -32,10 +33,11 @@ async def _get_registrar(session: AsyncSession, offer: Offer) -> Registrar:
     return registrar
 
 
-async def save_search(session: AsyncSession, term: str, domain: ParsedDomain, result: LookupResult) -> None:
+async def save_search(session: AsyncSession, term: str, domain: ParsedDomain, result: LookupResult,
+                      digest: str | None = None) -> None:
     for attempt in (1, 2):
         try:
-            await _save_search_once(session, term, domain, result)
+            await _save_search_once(session, term, domain, result, digest)
             return
         except IntegrityError:
             # Two searches for the same new domain (or registrar) at the same moment: the other one
@@ -49,7 +51,8 @@ async def save_search(session: AsyncSession, term: str, domain: ParsedDomain, re
             return
 
 
-async def _save_search_once(session: AsyncSession, term: str, domain: ParsedDomain, result: LookupResult) -> None:
+async def _save_search_once(session: AsyncSession, term: str, domain: ParsedDomain, result: LookupResult,
+                            digest: str | None) -> None:
     now = utcnow()
     row = await session.scalar(select(Domain).where(Domain.name == domain.domain))
     if row is None:
@@ -91,16 +94,22 @@ async def _save_search_once(session: AsyncSession, term: str, domain: ParsedDoma
             )
         )
 
-    session.add(
-        Search(
-            term=term[:300],
-            domain=domain.domain,
-            status=result.status,
-            offer_count=len(result.offers),
-            error_count=len(result.errors),
-            searched_at=now,
-        )
+    search = Search(
+        term=term[:300],
+        domain=domain.domain,
+        status=result.status,
+        offer_count=len(result.offers),
+        error_count=len(result.errors),
+        searched_at=now,
     )
+    session.add(search)
+    if digest:
+        user_id = await session.scalar(select(UserSession.user_id).where(
+            UserSession.digest == digest, UserSession.expires > int(time.time())
+        ))
+        if user_id is not None:
+            await session.flush()
+            session.add(PersonalSearch(user_id=user_id, search_id=search.id))
     await session.commit()
 
 

@@ -112,3 +112,22 @@ One point per month with saved data, oldest first. Only prices actually recorded
 ## Limits
 
 In production, nginx allows about 10 API requests per second per visitor (bursts up to 30); more get `429 Too Many Requests`. Each registrar has 5 seconds to answer before it's reported as failed.
+## Accounts
+
+Send JSON and the header `X-PMD-Auth: 1` on all account POST requests. Browser clients must include cookies. The web app uses the same origin in production and an explicitly allowed localhost origin during development.
+
+| Method | Path | Result |
+|---|---|---|
+| POST | `/api/auth/signup` | Accepts name, email and password. Creates an account and signs in (201). Duplicate email returns 409. |
+| POST | `/api/auth/login` | Accepts email and password. Returns the profile or 401. |
+| GET | `/api/auth/me` | Returns id, name and email, or null for an absent or expired session. |
+| POST | `/api/auth/logout` | Revokes the current session and clears its cookie. |
+| GET | `/api/auth/dashboard` | Profile, saved domains, latest 50 searches and latest 100 notifications for this session's user. |
+| POST | `/api/auth/profile` | Update the display name with `{"name":"Taylor"}`. |
+| POST | `/api/auth/saved` | Set saved and tracking preferences with `{"domain":"example.com","saved":true,"watching":true}`. Removing a saved domain stops tracking. |
+| POST | `/api/auth/history/clear` | Remove personal history links. Anonymous search records stay in the shared search log. |
+| POST | `/api/auth/alerts/read` | Mark this user's notifications read. |
+
+To include a search in personal history, send the session cookie and `X-PMD-Auth: 1` with the domain search POST. Earlier anonymous searches are never assigned to a user.
+
+Sessions expire after seven days. The browser receives an HttpOnly cookie. The database stores a digest of the token. Email addresses are normalized to lowercase and have not been independently verified.
