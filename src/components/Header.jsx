@@ -13,7 +13,7 @@ const LINKS = [
   { href: '#faq', label: 'FAQ' },
 ];
 
-export default function Header() {
+export default function Header({ user, onLogout, unread, onDashboard }) {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -43,12 +43,23 @@ export default function Header() {
           <div className="header-actions">
             <ExtensionButton />
             <div className="header-auth">
+              {user ? <>
+                <button type="button" className="btn btn-secondary" title={user.name}
+                  onClick={() => { setOpen(false); onDashboard(); }}>
+                  Dashboard {unread > 0 && <span className="notification-count" aria-label={unread + ' unread alerts'}>{unread}</span>}
+                </button>
+                <button type="button" className="btn btn-secondary" onClick={() => {
+                  setOpen(false);
+                  onLogout();
+                }}>Log out</button>
+              </> : <>
               <a href="#login" className="btn btn-secondary" onClick={() => setOpen(false)}>
                 Log in
               </a>
               <a href="#signup" className="btn btn-secondary" onClick={() => setOpen(false)}>
                 Sign up
               </a>
+              </>}
             </div>
           </div>
         </nav>
