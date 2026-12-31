@@ -1,0 +1,40 @@
+name: Pricemydomain Vault Test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, Windows, X64, vault-test]
+
+    steps:
+      - name: Retrieve secrets from Vault
+        uses: hashicorp/vault-action@892a26828f195e65540a40b4768ae4571f51ebfc # v4.0.0
+        with:
+          url: http://127.0.0.1:8200
+          method: jwt
+          path: jwt
+          role: github-actions-dev
+          jwtGithubAudience: vault
+          secrets: |
+            github/data/pricemydomain/dev/secrets TEST_SECRET | TEST_SECRET ;
+            github/data/pricemydomain/dev/variables APP_ENV | APP_ENV
+
+      - name: Verify Vault secrets and variables
+        shell: powershell
+        run: |
+          if ($env:TEST_SECRET -cne "hello-vault") {
+            throw "Secret verification failed"
+          }
+
+          if ($env:APP_ENV -cne "development") {
+            throw "Variable verification failed"
+          }
+
+          Write-Output "Secret verification successful"
+          Write-Output "Variable verification successful"
+          Write-Output "Vault integration successful"
